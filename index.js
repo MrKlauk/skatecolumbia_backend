@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const Joi = require("joi");
 const multer = require("multer");
 const app = express();
 app.use(express.static("public"));
@@ -15,7 +16,7 @@ const storage = multer.diskStorage({
     },
 });
 
-const upload = multer({storage : storage});
+const upload = multer({ storage: storage });
 
 let cards = [
     {
@@ -298,14 +299,52 @@ let cards = [
         "Catch the board with both feet and absorb the landing."
         ]
     }
-]
+];
 
-// direct to api/cards
-app.get("/api/cards", (req, res) => (
-    res.send(cards)
-));
+app.get("/api/cards", (req, res) => {
+    res.send(cards);
+});
 
-// listen for incoming requestion
-app.listen(3001, () => (
-    console.log("Server is up n' running")
-));
+app.post("/api/cards", (req, res) => {
+    const result = validateSpot(req.body);
+
+    if (result.error) {
+        res.status(400).send(result.error.details[0].message);
+        return;
+    }
+
+    const spot = {
+        _id: cards.length + 1,
+        category: "spot",
+        title: req.body.title,
+        img_name: req.body.img_name,
+        tag1: req.body.tag1,
+        tag2: req.body.tag2,
+        description: req.body.description,
+        rating: parseInt(req.body.rating),
+        location: req.body.location,
+        tips: [],
+    };
+
+    cards.push(spot);
+    res.status(200).send(spot);
+});
+
+const validateSpot = (spot) => {
+    const schema = Joi.object({
+        _id: Joi.allow(""),
+        title: Joi.string().min(3).max(100).required(),
+        img_name: Joi.string().required(),
+        tag1: Joi.string().required(),
+        tag2: Joi.string().required(),
+        description: Joi.string().min(10).required(),
+        rating: Joi.number().min(1).max(5).required(),
+        location: Joi.string().required(),
+    });
+
+    return schema.validate(spot);
+};
+
+app.listen(3001, () => {
+    console.log("Server is up n' running");
+});
