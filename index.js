@@ -330,6 +330,42 @@ app.post("/api/cards", (req, res) => {
     res.status(200).send(spot);
 });
 
+app.put("/api/cards/:id", (req, res) => {
+    const card = cards.find((c) => c._id === parseInt(req.params.id));
+
+    if (!card) {
+        return res.status(404).send("Card with given id was not found");
+    }
+
+    const result = validateSpot(req.body);
+    if (result.error) {
+        return res.status(400).send(result.error.details[0].message);
+    }
+
+    card.title = req.body.title;
+    card.img_name = req.body.img_name;
+    card.tag1 = req.body.tag1;
+    card.tag2 = req.body.tag2;
+    card.description = req.body.description;
+    card.rating = parseInt(req.body.rating);
+    card.location = req.body.location;
+
+    res.status(200).send(card);
+});
+
+app.delete("/api/cards/:id", (req, res) => {
+    const card = cards.find((c) => c._id === parseInt(req.params.id));
+
+    if (!card) {
+        return res.status(404).send("Card with given id was not found");
+    }
+
+    const index = cards.indexOf(card);
+    cards.splice(index, 1);
+
+    res.status(200).send(card);
+});
+
 const validateSpot = (spot) => {
     const schema = Joi.object({
         _id: Joi.allow(""),
